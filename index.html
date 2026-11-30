@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offres de stage — assistant</title>
+  <style>
+    :root{color-scheme:light;--ink:#17243a;--muted:#61718a;--line:#dce4ee;--blue:#1453a5;--pale:#eff5fc;--green:#188257;--paper:#fff;--bg:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+    header{background:linear-gradient(120deg,#0d315e,#1769b0);color:#fff;padding:28px max(22px,calc((100vw - 980px)/2)) 30px}
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8}h1{font-size:clamp(25px,4vw,36px);line-height:1.18;margin:8px 0}header p{margin:0;max-width:700px;color:#e2edfa}
+    main{max-width:980px;margin:24px auto;padding:0 18px 48px}.status{display:flex;align-items:center;gap:10px;padding:12px 15px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:18px;color:var(--muted);font-size:14px}
+    .dot{height:10px;width:10px;border-radius:50%;background:#bf8430;flex:none}.dot.ok{background:var(--green)}.dot.err{background:#bc3842}
+    .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 5px 20px #1b3b6309}
+    label{display:block;font-size:14px;font-weight:700;margin:0 0 7px}textarea,input{width:100%;font:inherit;color:var(--ink);border:1px solid #bdcada;border-radius:10px;padding:12px 13px;background:#fff;outline:none}textarea:focus,input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #1453a51a}textarea{min-height:98px;resize:vertical}.profile{margin-top:16px}input{height:46px}
+    .hint{color:var(--muted);font-size:13px;margin:6px 0 0}.actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}button{border:0;border-radius:10px;padding:11px 18px;background:var(--blue);color:white;font:inherit;font-weight:700;font-size:15px;cursor:pointer}button:hover{background:#0d407f}button:disabled{opacity:.6;cursor:wait}.privacy{color:var(--muted);font-size:13px}
+    .ghost{margin-left:auto;background:#fff;color:var(--blue);border:1px solid var(--line);padding:6px 12px;font-size:13px}.ghost:hover{background:var(--pale)}
+    .result{display:none}.result h2{margin:0 0 12px;font-size:19px}.result h2.sub{margin-top:24px}
+    .answer{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em}.answer.wait{color:var(--muted);font-style:italic}
+    .notice{display:none;background:#fff8e8;border:1px solid #f0d9a6;color:#7a5410;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:14px}
+    .offers{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+    .offer{border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:#fbfcfe;display:flex;flex-direction:column;gap:6px}
+    .offer .ref{font-size:12px;font-weight:700;color:var(--muted)}.offer .co{font-weight:700;font-size:16px}.offer .ti{font-size:14px;color:#33445e}
+    .offer dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:4px 0 0;font-size:13px}.offer dt{color:var(--muted)}.offer dd{margin:0;overflow-wrap:anywhere}.offer dd.none{color:#9aa6b6}
+    .offer a{margin-top:auto;font-weight:700;color:var(--blue);text-decoration:none;font-size:14px}.offer a:hover{text-decoration:underline}
+    .badge{display:inline-block;background:var(--pale);color:#305681;border-radius:99px;padding:2px 9px;font-size:12px;margin-right:5px}.badge.hit{background:#e3f5ec;color:#16613f}
+    .error{display:none;border:1px solid #edc3c3;color:#87333a;background:#fff5f5;padding:12px;border-radius:10px;margin-top:14px}.foot{color:var(--muted);font-size:13px;text-align:center;padding:6px 0}
+    @media(max-width:600px){main{padding-inline:12px}.card{padding:17px}header{padding:24px 18px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Offres de la Box • Centrale Nantes</div>
+    <h1>Trouve une offre qui te correspond</h1>
+    <p>Pose une question sur les stages déposés par l’école. Les offres trouvées s’affichent tout de suite, puis l’assistant rédige une synthèse.</p>
+  </header>
+  <main>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Connexion…</span><button id="sync" class="ghost" type="button" title="Vérifier maintenant s’il y a de nouvelles offres sur la Box">Actualiser depuis la Box</button></div>
+    <section class="card">
+      <form id="form">
+        <label for="question">Ta question</label>
+        <textarea id="question" required placeholder="Ex. : Quels stages en IA ou data à l’étranger ? Y a-t-il des offres au Canada ?"></textarea>
+        <div class="profile">
+          <label for="profile">Profil ou spécialité <span class="hint">(facultatif)</span></label>
+          <input id="profile" placeholder="Ex. : IA, Python, vision par ordinateur, disponible 6 mois dès mars">
+        </div>
+        <div class="actions"><button id="submit" type="submit">Chercher dans les offres</button><span class="privacy" id="privacy"></span></div>
+      </form>
+      <div class="error" id="error"></div>
+    </section>
+    <section class="card result" id="result">
+      <div class="notice" id="notice"></div>
+      <h2>Offres trouvées</h2>
+      <div class="offers" id="offers"></div>
+      <h2 class="sub">Synthèse de l’assistant</h2>
+      <div class="answer" id="answer"></div>
+      <p class="hint" id="meta"></p>
+    </section>
+    <p class="foot">Les informations des cartes sont extraites automatiquement : vérifie toujours l’offre originale avant de candidater.</p>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const dot = $('dot'), statusText = $('statusText'), form = $('form'), submit = $('submit'), errorBox = $('error'), syncBtn = $('sync');
+    const fmt = iso => iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+    async function health() {
+      try {
+        const d = await (await fetch('/api/health')).json();
+        const s = d.sync || {};
+        let txt = d.ready ? `${d.documents} offres indexées · réponses : ${d.chatModel}` : 'Construction de l’index…';
+        if (s.running) txt += ' · synchronisation avec la Box…';
+        else if (s.last) txt += ` · Box vérifiée le ${fmt(s.last)}${s.result && (s.result.added || s.result.updated) ? ` (+${s.result.added} nouvelles, ${s.result.updated} modifiées)` : ''}`;
+        if (s.error) txt += ` · ⚠ synchro : ${s.error}`;
+        dot.className = 'dot ' + (d.ready && !s.error ? 'ok' : s.error ? 'err' : '');
+        statusText.textContent = txt;
+        syncBtn.disabled = Boolean(s.running);
+        $('privacy').textContent = /:cloud|gemini|gpt|mistral-|claude/i.test(d.chatModel) ? 'La question et des extraits d’offres sont envoyés au modèle cloud.' : 'Tout reste sur ce PC.';
+        if (s.running || !d.ready) setTimeout(health, 3000);
+      } catch { dot.className = 'dot err'; statusText.textContent = 'Serveur arrêté : lance start.ps1.'; }
+    }
+    health();
+    syncBtn.addEventListener('click', async () => { syncBtn.disabled = true; await fetch('/api/sync', { method: 'POST' }); setTimeout(health, 800); });
+
+    function offerCard(s) {
+      const f = s.fiche, card = el('article', 'offer');
+      card.append(el('span', 'ref', `[${s.ref}]`), el('span', 'co', s.company), el('span', 'ti', s.title));
+      const badges = el('div');
+      for (const p of f.places) badges.append(el('span', 'badge' + (s.placeMatch === 1 ? ' hit' : ''), p));
+      if (s.category !== 'dossier courant') badges.append(el('span', 'badge', s.category));
+      if (badges.childElementCount) card.append(badges);
+      const dl = el('dl');
+      const row = (k, v) => { dl.append(el('dt', '', k), el('dd', v ? '' : 'none', v || 'non trouvé')); };
+      row('Durée', f.durations.join(' ; '));
+      if (f.start.length) row('Début', f.start[0]);
+      row('Date limite', f.deadlines.join(' | '));
+      row('Contact', f.emails.join(', '));
+      row('Déposé le', s.modified ? new Date(s.modified).toLocaleDateString('fr-FR') : '');
+      card.append(dl);
+      const a = el('a', '', 'Ouvrir l’offre ↗'); a.href = s.file; a.target = '_blank'; a.rel = 'noopener'; a.title = s.name;
+      card.append(a);
+      return card;
+    }
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      errorBox.style.display = 'none'; submit.disabled = true; submit.textContent = 'Recherche en cours…';
+      const answer = $('answer'), notice = $('notice'), offers = $('offers');
+      answer.textContent = ''; $('meta').textContent = ''; notice.style.display = 'none'; offers.replaceChildren();
+      const started = Date.now();
+      let text = '';
+      try {
+        const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: $('question').value, profile: $('profile').value }) });
+        if (!r.ok) throw new Error((await r.json()).error || 'La recherche a échoué.');
+        const reader = r.body.getReader(), decoder = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let nl;
+          while ((nl = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, nl); buffer = buffer.slice(nl + 1);
+            if (!line.trim()) continue;
+            const m = JSON.parse(line);
+            if (m.type === 'sources') {
+              m.sources.forEach(s => offers.append(offerCard(s)));
+              $('result').style.display = 'block';
+              $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+              answer.className = 'answer wait'; answer.textContent = 'L’assistant lit les offres…';
+            } else if (m.type === 'notice') { notice.textContent = m.text; notice.style.display = 'block'; }
+            else if (m.type === 'model') { $('meta').textContent = `Synthèse par ${m.model}${m.local ? ' (local, peut prendre ~1 min)' : ''}.`; }
+            else if (m.type === 'token') { text += m.text; answer.className = 'answer'; answer.textContent = text; }
+            else if (m.type === 'error') { answer.className = 'answer'; errorBox.textContent = m.error; errorBox.style.display = 'block'; }
+            else if (m.type === 'done') { $('meta').textContent += ` Terminé en ${Math.round((Date.now() - started) / 1000)} s.`; }
+          }
+        }
+        if (!text && answer.classList.contains('wait')) answer.textContent = '';
+      } catch (err) { errorBox.textContent = err.message; errorBox.style.display = 'block'; }
+      finally { submit.disabled = false; submit.textContent = 'Chercher dans les offres'; }
+    });
+  </script>
+</body>
+</html>

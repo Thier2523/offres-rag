@@ -1,0 +1,10 @@
+.venv/
+data/
+tests/_data/
+ancienne-version/
+node_modules/
+.env
+config.json
+**/__pycache__/
+.pytest_cache/
+.git/

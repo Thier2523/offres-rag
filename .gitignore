@@ -1,0 +1,13 @@
+# private / machine-specific
+config.json
+.env
+certs/*.crt
+# data downloaded from the school share (not ours to publish)
+data/
+tests/_data/
+# local
+.venv/
+__pycache__/
+.pytest_cache/
+ancienne-version/
+node_modules/

@@ -1,0 +1,17 @@
+services:
+  offres-rag:
+    build: .
+    ports:
+      - "127.0.0.1:3210:3210"   # only reachable from this computer
+    volumes:
+      - ./data:/srv/data
+      - ./config.json:/srv/config.json:ro
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Ollama runs on the host machine, not in the container
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
