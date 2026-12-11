@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import html
+import logging
 import os
 import re
 import shutil
 import subprocess
 import zipfile
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 
 def _find_pdftotext() -> str | None:
@@ -48,11 +51,11 @@ def extract_text(path: Path, ext: str) -> str:
             return path.read_text(encoding="utf-8", errors="replace")
         if ext in {".html", ".htm"}:
             raw = path.read_text(encoding="utf-8", errors="replace")
-            raw = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", raw, flags=re.I)
+            raw = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", raw, flags=re.IGNORECASE)
             return html.unescape(re.sub(r"<[^>]+>", " ", raw))
         return ""  # images: no OCR yet
     except Exception as e:  # noqa: BLE001 - one bad file must not stop the sync
-        print(f"  ! cannot extract {path.name}: {e}")
+        log.warning("cannot extract %s: %s", path.name, e)
         return ""
 
 

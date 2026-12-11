@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import mimetypes
 import re
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -23,6 +24,9 @@ from .llm import chat_stream, embed, warm_up
 from .pipeline import build_index, load_index, sync_box
 from .search import hybrid_search, normalize
 
+# basicConfig is a no-op if the host (e.g. uvicorn, pytest) already configured logging.
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("offres_rag")
 cfg = load_config()
 
 
@@ -37,19 +41,19 @@ async def run_sync(reason: str) -> None:
         return
     async with State.lock:
         State.sync.update(running=True, error=None)
-        print(f"[sync] start ({reason})")
+        log.info("sync start (%s)", reason)
         try:
-            result = await asyncio.to_thread(sync_box, cfg, lambda m: print("[sync]" + m))
+            result = await asyncio.to_thread(sync_box, cfg, lambda m: log.info("sync: %s", m.strip()))
             if result.changed or State.index is None:
-                await asyncio.to_thread(build_index, cfg, lambda m: print("[index] " + m.strip()))
+                await asyncio.to_thread(build_index, cfg, lambda m: log.info("index: %s", m.strip()))
                 State.index = await asyncio.to_thread(load_index)
             State.sync["result"] = {"total": result.total, "added": result.added, "updated": result.updated, "removed": result.removed}
-            print(f"[sync] done: {result.total} files, +{result.added} ~{result.updated} -{result.removed}")
+            log.info("sync done: %d files, +%d ~%d -%d", result.total, result.added, result.updated, result.removed)
         except Exception as e:  # noqa: BLE001 - keep serving the current index
             State.sync["error"] = str(e)
-            print("[sync] failed:", e)
+            log.error("sync failed: %s", e)
         finally:
-            State.sync.update(running=False, last=datetime.now(timezone.utc).isoformat())
+            State.sync.update(running=False, last=datetime.now(UTC).isoformat())
 
 
 async def sync_loop() -> None:
@@ -59,7 +63,7 @@ async def sync_loop() -> None:
         if not cfg.sync_every_hours:
             return
         delay = cfg.sync_every_hours * 3600
-        State.sync["next"] = (datetime.now(timezone.utc) + timedelta(seconds=delay)).isoformat()
+        State.sync["next"] = (datetime.now(UTC) + timedelta(seconds=delay)).isoformat()
         await asyncio.sleep(delay)
 
 
@@ -76,7 +80,7 @@ async def _safe_warm_up(p) -> None:
     try:
         await warm_up(p)
     except Exception:  # noqa: BLE001
-        print("Ollama does not answer: start the Ollama app.")
+        log.warning("Ollama does not answer: start the Ollama app.")
 
 
 app = FastAPI(title="Offres RAG", description="Question answering over the internship offers of the school Box.", lifespan=lifespan)
@@ -124,7 +128,7 @@ class AskRequest(BaseModel):
 
 async def _answer(req: AskRequest):
     """Yield NDJSON events: sources (instant) -> notice? -> model -> token* -> done."""
-    emit = lambda obj: json.dumps(obj, ensure_ascii=False) + "\n"  # noqa: E731
+    emit = lambda obj: json.dumps(obj, ensure_ascii=False) + "\n"
     index = State.index
     question, profile = req.question.strip(), req.profile.strip()
     places = places_in(question)
@@ -135,7 +139,7 @@ async def _answer(req: AskRequest):
         try:
             qvec = normalize((await asyncio.to_thread(embed, cfg.embeddings, [f"{question}\n{profile}"]))[0])
         except Exception as e:  # noqa: BLE001
-            print("Query embedding failed, keyword search only:", e)
+            log.warning("query embedding failed, keyword search only: %s", e)
     hits = hybrid_search(index, f"{question} {place_words}", qvec, profile=profile, places=places, max_docs=6)
 
     yield emit({"type": "sources", "places": places, "sources": [{

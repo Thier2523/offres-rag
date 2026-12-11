@@ -9,7 +9,7 @@ from my engineering school's shared folder, with their key facts and an LLM-writ
 - **Docker** image + `docker compose` setup; automatic background sync of new offers.
 - **Evaluated**: retrieval test set (correct offer in the top 6 for 16/16 questions, top 1 for 14/16) and unit/API tests with pytest.
 
-![Architecture](https://img.shields.io/badge/python-3.12-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688) ![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
+![Python](https://img.shields.io/badge/python-3.11+-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688) ![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
 
 ## How it works
 
@@ -102,6 +102,7 @@ Response: one JSON object per line — `sources` (offer cards), optional `notice
 
 ```bash
 pytest                              # unit + API tests (no network, no LLM)
+ruff check .                        # lint (config in pyproject.toml)
 python -m scripts.eval_retrieval    # retrieval benchmark on the real index
 ```
 
@@ -113,3 +114,7 @@ Current results (keyword mode, 215 offers): **top-1 14/16, top-3 15/16, top-6 16
 - No OCR yet: scanned PDFs and images are indexed by file name only.
 - Fact sheets are rule-based (regular expressions): always check the original offer.
 - The offer documents themselves are not part of this repository.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

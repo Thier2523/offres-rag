@@ -133,7 +133,7 @@ def normalize(v: list[float]) -> list[float]:
 def vector_rank(vectors: list[list[float] | None] | None, qvec: list[float] | None) -> list[tuple[int, float]]:
     if not vectors or not qvec:
         return []
-    out = [(i, sum(a * b for a, b in zip(v, qvec))) for i, v in enumerate(vectors) if v]
+    out = [(i, sum(a * b for a, b in zip(v, qvec, strict=False))) for i, v in enumerate(vectors) if v]
     return sorted(out, key=lambda x: -x[1])
 
 
@@ -149,9 +149,9 @@ def hybrid_search(index, query: str, qvec=None, profile: str = "", places: list[
                   max_docs: int = 6, chunks_per_doc: int = 2) -> list[Hit]:
     """Fuse BM25 and vector rankings (RRF), group by document, then re-rank with title and location signals."""
     places = places or []
-    lists = [l for l in (bm25_rank(index.chunks, index.bm25, query, profile)[:300], vector_rank(index.vectors, qvec)[:300]) if l]
+    rankings = [r for r in (bm25_rank(index.chunks, index.bm25, query, profile)[:300], vector_rank(index.vectors, qvec)[:300]) if r]
     fused: dict[int, float] = {}
-    for ranking in lists:
+    for ranking in rankings:
         for rank, (i, _) in enumerate(ranking):
             fused[i] = fused.get(i, 0.0) + 1 / (60 + rank)
     by_doc: dict[int, Hit] = {}

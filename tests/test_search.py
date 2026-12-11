@@ -1,6 +1,13 @@
 from app.fiche import build_fiche, places_in
 from app.pipeline import Index
-from app.search import Chunk, build_bm25, hybrid_search, query_terms, split_into_chunks, tokenize
+from app.search import (
+    Chunk,
+    build_bm25,
+    hybrid_search,
+    query_terms,
+    split_into_chunks,
+    tokenize,
+)
 
 
 def make_index(docs: dict[str, str]) -> Index:

@@ -77,9 +77,9 @@ def _snippets(text: str, pattern: re.Pattern, limit: int, width: int = 110) -> l
 MONTHS = (r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february"
           r"|march|april|may|june|july|august|september|october|november|december|jan|feb|sept?|oct|nov|dec)")
 DATE = rf"(?:\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d{{2,4}}|\d{{1,2}}(?:er)?\s+{MONTHS}\s+\d{{4}}|{MONTHS}\s+\d{{4}})"
-DURATION = re.compile(r"\b(\d{1,2}\s*(?:(?:à|a|-|–|ou)\s*\d{1,2}\s*)?(?:mois|months?|semaines|weeks))\b", re.I)
-DEADLINE = re.compile(rf"(?:date limite|deadline|avant le|jusqu'au|au plus tard|closing date|apply by)[^\n]{{0,60}}?{DATE}", re.I)
-START = re.compile(rf"(?:d[ée]but|d[ée]marrage|start(?:ing)?(?: date)?|à partir de|from)[^\n]{{0,40}}?{DATE}", re.I)
+DURATION = re.compile(r"\b(\d{1,2}\s*(?:(?:à|a|-|–|ou)\s*\d{1,2}\s*)?(?:mois|months?|semaines|weeks))\b", re.IGNORECASE)
+DEADLINE = re.compile(rf"(?:date limite|deadline|avant le|jusqu'au|au plus tard|closing date|apply by)[^\n]{{0,60}}?{DATE}", re.IGNORECASE)
+START = re.compile(rf"(?:d[ée]but|d[ée]marrage|start(?:ing)?(?: date)?|à partir de|from)[^\n]{{0,40}}?{DATE}", re.IGNORECASE)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 

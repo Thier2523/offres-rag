@@ -10,7 +10,7 @@ import json
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -95,7 +95,7 @@ def sync_box(cfg: Config, log=print) -> SyncResult:
 
 
 def _emb_key(model: str, text: str) -> str:
-    return hashlib.sha1(f"{model}\n{text}".encode("utf-8")).hexdigest()
+    return hashlib.sha1(f"{model}\n{text}".encode()).hexdigest()
 
 
 def build_index(cfg: Config, log=print) -> None:
@@ -121,7 +121,7 @@ def build_index(cfg: Config, log=print) -> None:
         for s in range(0, len(todo), p.batch_size):
             part = todo[s:s + p.batch_size]
             vecs = embed(p, [f"{chunks[i]['name']}\n{chunks[i]['text']}" for i, _ in part])
-            for (_, k), v in zip(part, vecs):
+            for (_, k), v in zip(part, vecs, strict=True):  # one vector per input, or fail loudly
                 cache[k] = [round(x, 5) for x in normalize(v)]
             if (s // p.batch_size) % 10 == 9:
                 _write_json(EMB_FILE, cache)
@@ -134,7 +134,7 @@ def build_index(cfg: Config, log=print) -> None:
             used[k] = cache[k]
         _write_json(EMB_FILE, used)
 
-    _write_json(INDEX_FILE, {"createdAt": datetime.now(timezone.utc).isoformat(), "embedModel": embed_model,
+    _write_json(INDEX_FILE, {"createdAt": datetime.now(UTC).isoformat(), "embedModel": embed_model,
                              "docs": docs, "chunks": chunks})
     mode = "hybrid (keywords + embeddings)" if embed_model else "keywords only (BM25)"
     log(f"Index ready: {len(docs)} documents, {len(chunks)} chunks, {mode} search.")

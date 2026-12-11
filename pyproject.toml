@@ -1,3 +1,15 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",    # LLM prompts and regexes are kept on one line on purpose
+    "E731",    # small named lambdas are intentional
+    "SIM905",  # word lists are written as split strings for readability
+]
